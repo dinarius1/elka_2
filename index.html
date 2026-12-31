@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Новогодняя ёлка</title>
+<meta name="claude:search" content="Интерактивная новогодняя открытка на русском: зимняя дорога из двенадцати фонарей, потом 3D-ёлка из букв имени, звезда, гирлянда, шары и пять подарков с пожеланиями. Человек идёт по прошедшему году, наряжает ёлку и открывает подарки. Можно вписать имена и получить личные ссылки. Чёрный фон, ASCII-графика. New Year greeting card, Christmas tree.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Открой, внутри ёлка и пять подарков.">
+<meta property="og:title" content="Тебе новогодняя открытка">
+<meta property="og:description" content="Открой, внутри ёлка и пять подарков.">
+<meta name="theme-color" content="#030605">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600&family=Yeseva+One&display=swap">
+<style>
+:root{--bg:#030605;--ink:#f4f1e6;--soft:#b9c4bd;--red:#c9252d;--gold:#ffc94d;--line:#4a5a51;--panel:#0d1713}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{color-scheme:dark;margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Golos Text",system-ui,sans-serif;overflow:hidden}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+#ui{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:space-between;padding:68px 20px 24px;pointer-events:none;text-align:center}
+#say{max-width:35rem;margin:0 auto;transition:opacity .35s;text-shadow:0 0 14px var(--bg),0 0 4px var(--bg)}
+#say.off{opacity:0}
+h1{font:400 clamp(32px,8.4vw,52px)/1.05 "Yeseva One",Georgia,serif;margin:0 0 12px;text-wrap:balance;overflow-wrap:anywhere}
+#say p{margin:0 auto;max-width:31rem;text-wrap:balance;white-space:pre-line}
+#act{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center;transition:opacity .35s}
+#act.off{opacity:0}
+#act>*,dialog{pointer-events:auto}
+#act.off>*{pointer-events:none}
+button,input,textarea{font:inherit;color:inherit}
+button{min-height:48px;padding:10px 22px;border-radius:8px;border:1px solid var(--line);background:var(--panel);font-weight:500;cursor:pointer}
+button:hover{border-color:var(--soft)}
+button.main{background:var(--red);border-color:var(--red);color:#fff}
+button.main:hover{background:#b01d25}
+button.link{background:none;border-color:transparent;text-decoration:underline;text-underline-offset:4px;color:var(--soft);flex-basis:100%}
+button.link:hover{color:var(--ink)}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+input,textarea{width:100%;font-size:17px;min-height:48px;padding:10px 14px;border-radius:8px;border:1px solid var(--line);background:var(--panel)}
+#act input{flex:1 1 12rem;max-width:17rem}
+::placeholder{color:#93a198}
+#mus{position:fixed;top:12px;right:12px;z-index:2;min-height:44px;padding:6px 14px;font-size:15px;color:var(--soft)}
+.gift{position:fixed;left:0;top:0;min-height:0;padding:0;background:none;border:2px solid transparent;border-radius:10px;z-index:1}
+.gift:hover{border-color:var(--gold)}
+.gift[hidden]{display:none}
+dialog{width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow-y:auto;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);padding:22px 20px;text-align:left}
+dialog::backdrop{background:#000b}
+dialog h2{font:400 30px/1.1 "Yeseva One",Georgia,serif;margin:0 0 8px}
+dialog p{margin:0 0 16px;color:var(--soft)}
+label{display:block;font-weight:500;margin:0 0 14px}
+label input,label textarea{display:block;margin-top:6px;font-weight:400}
+ul{list-style:none;margin:4px 0 16px;padding:0}
+li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:10px 0;border-top:1px solid #26332c}
+li b{display:block;font-weight:600;overflow-wrap:anywhere}
+li input{min-height:0;padding:0;border:0;border-radius:0;background:none;color:var(--soft);font-size:14px;text-overflow:ellipsis}
+li button{min-height:44px;padding:6px 14px}
+.row{display:flex;flex-wrap:wrap;gap:10px}
+@media(min-width:820px) and (min-aspect-ratio:11/10){
+#ui{justify-content:center;gap:28px;text-align:left;width:43%;padding:24px 0 24px max(5vw,24px)}
+#say,#say p{margin-inline:0}
+#act{justify-content:flex-start}button.link{text-align:left;padding-left:0}
+h1{font-size:clamp(38px,4.4vw,52px)}
+}
+@media(max-height:620px) and (max-width:819px){#ui{padding-top:58px;padding-bottom:12px}h1{font-size:28px;margin-bottom:6px}#say{font-size:16px}}
+@media(prefers-reduced-motion:reduce){#say,#act{transition:none}}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Ёлка из букв. Потяни, чтобы повернуть, нажми на небо, чтобы запустить салют."></canvas>
+<main id="ui">
+  <div id="say" aria-live="polite"><h1>Это для тебя</h1><p>Год заканчивается, и позади большой путь.</p></div>
+  <div id="act"></div>
+</main>
+<div id="gifts"></div>
+<button id="mus" type="button" aria-pressed="false">Музыка выкл.</button>
+<dialog id="dlg" aria-labelledby="dt">
+  <h2 id="dt">Открытки с именами</h2>
+  <p>Впиши имена. У каждого человека будет своя ссылка, и ёлка вырастет из букв его имени.</p>
+  <label>Кому, по одному имени в строке<textarea id="names" rows="4" placeholder="Аня&#10;Тимур&#10;Мама"></textarea></label>
+  <label>От кого, можно не заполнять<input id="from" maxlength="40" autocomplete="off" placeholder="Твоё имя"></label>
+  <ul id="links"></ul>
+  <div class="row"><button class="main" id="all" type="button" hidden>Скопировать все</button><button id="close" type="button">Закрыть</button></div>
+</dialog>
+
+<script>
+{
+/* ───────── Тексты: меняй здесь ───────── */
+const now = new Date(), YEAR = now.getFullYear() + (now.getMonth() > 5 ? 1 : 0);
+const MONTHS = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+const WALK = [
+  'Год только начинался, и впереди было столько неизвестного.',
+  'Были дни, когда всё получалось.',
+  'Были дни, когда сил хватало только дойти до вечера.',
+  'Но каждый из них пройден. Шаг за шагом, до самого декабря.'];
+const MOODS = {
+  hard: ['Тяжёлым', 'Самое трудное позади', 'Этот год многого стоил, и ты всё равно здесь. Значит, сил в тебе больше, чем казалось. Следующий год будет лучше.'],
+  mixed: ['Разным', 'Всего хватило', 'Было трудное, было хорошее, и всё это теперь твой опыт. Пусть в следующем году хорошего будет заметно больше.'],
+  good: ['Счастливым', 'Как это здорово', 'Забирай всё лучшее с собой. Пусть следующий год подхватит и продолжит.']};
+const WISHES = [
+  ['Спокойствия', 'Пусть будет меньше тревог и больше вечеров, когда никуда не нужно спешить.'],
+  ['Здоровья', 'Тебе и всем, кого ты любишь. Пусть сил хватает и на дела, и на радость.'],
+  ['Любви', 'Пусть рядом будут люди, с которыми тепло и можно быть собой.'],
+  ['Достатка', 'Пусть работа ценится, планы сбываются, а денег хватает и на мечты.'],
+  ['Чуда', 'Пусть случится то самое, о чём ты пока никому не говоришь.']];
+const SIGN = 'Сделала открытку, с\u00a0любовью ваш Динозавр\u00a0Дина\u00a0🦖🎁\nВы всегда в\u00a0моём сердце\u00a0❤️💚❤️';
+/* Адрес открытки на claude.ai; на своём хостинге адрес берётся сам */
+const CARD_URL = '';
+
+/* ───────── Имя в ссылке ───────── */
+const $ = id => document.getElementById(id);
+const A62 = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
+const enc = s => { let n = 1n, o = ''; for (const b of new TextEncoder().encode(s)) n = n * 256n + BigInt(b);
+  while (n) { o = A62[Number(n % 62n)] + o; n /= 62n; } return 'dlya-' + o; };
+const dec = s => { let n = 0n; const b = []; for (const c of s) { const i = A62.indexOf(c); if (i < 0) return ''; n = n * 62n + BigInt(i); }
+  while (n > 1n) { b.unshift(Number(n % 256n)); n /= 256n; } return new TextDecoder().decode(new Uint8Array(b)); };
+const clean = s => (s || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+const readLink = () => {
+  let h = location.hash.slice(1); try { h = decodeURIComponent(h); } catch {}
+  if (h.startsWith('dlya-')) { const [a, b] = dec(h.slice(5)).split('\n'); return [clean(a), clean(b)]; }
+  const q = new URLSearchParams(location.search);
+  return [clean(q.get('name') || (/^\p{L}[\p{L} -]*$/u.test(h) ? h : '')), clean(q.get('from'))];
+};
+const linkFor = (name, from) => (CARD_URL && self !== top ? CARD_URL : location.href.split(/[?#]/)[0]) + '#' + enc(from ? name + '\n' + from : name);
+let [name, from] = readLink(), personal = !!name;
+
+/* ───────── Точки сцены ───────── */
+const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
+let seed = 7; const R = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const ease = x => x * x * (3 - 2 * x), mix = (a, b, x) => a + (b - a) * x;
+const V = [], TAU = Math.PI * 2, H = 2.55, CAM = 9;
+const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
+const pt = (p, n, c, a, birth, group, kind, id = 0) => V.push(...p, ...n, ...c, ...a, birth, group, kind, id);
+const ball = (o, r, k, c, birth, g, kind, id, a = o) => { for (let i = 0; i < k; i++) {
+  const y = 1 - 2 * (i + .5) / k, q = Math.sqrt(1 - y * y), f = i * 2.39996, n = [q * Math.cos(f), y, q * Math.sin(f)];
+  pt(o.map((v, j) => v + n[j] * r), n, c, a, birth, g, kind, id); } };
+/* радиус ёлки: семь ярусов веток и неровный край */
+const rad = (h, a) => { const d = 1 - h, tier = (d * 7) % 1;
+  return 1.12 * Math.pow(d, .92) * (.7 + .32 * tier) + .045 * Math.sin(a * 9 + h * 31) * d + .02; };
+const GREENS = ['#2f9e4f', '#23803f', '#46b866', '#1a6a35'].map(hex);
+for (let i = 0; i < 30000; i++) {
+  const h = 1 - Math.sqrt(R()), a = R() * TAU, r = rad(h, a) * (1 - .1 * R() * R()), y = .16 + h * (H - .16), b = .55 * Math.sin(a * 5 + h * 17) * Math.sin(h * 23 - a * 2);
+  const n = [Math.cos(a + b), .35, Math.sin(a + b)], l = Math.hypot(...n), s = .3 + .95 * (((1 - h) * 7) % 1);
+  pt([r * Math.cos(a), y, r * Math.sin(a)], n.map(v => v / l), GREENS[i & 3].map(v => v * s), [0, y + .12, 0], (1 - h) * 3 + R() * .35, 1, 0);
+}
+for (let i = 0; i < 900; i++) { const a = R() * TAU, y = R() * .3; pt([.13 * Math.cos(a), y, .13 * Math.sin(a)], [Math.cos(a), 0, Math.sin(a)], hex('#7a4a2a'), [0, y, 0], 2.6, 1, 0); }
+for (let i = 0; i < 11000; i++) { const r = 1.8 * Math.sqrt(R()), a = R() * TAU, p = [r * Math.cos(a), .03 * Math.sin(r * 5 + a * 3) - .02, r * Math.sin(a)];
+  pt(p, [0, 1, 0], hex('#a9c3d8').map(v => v * (.62 + .3 * R())), [0, 0, 0], 2.7 + r * .5, 1, 0); }
+/* звезда */
+for (let i = 0; i < 3000; i++) { const a = R() * TAU, k = Math.abs(((a / TAU * 5) % 1) - .5) * 2, edge = 1 / mix(1 / .085, 1 / .23, k), q = Math.sqrt(R()), d = i & 1 ? 1 : -1;
+  const x = Math.sin(a) * edge * q, y = Math.cos(a) * edge * q; pt([x, H + .15 + y, .06 * (1 - q) * d], [x * 3, y * 3, d], hex('#ffc23a').map(v => v * (1.1 - .3 * q)), [0, H + .15, 0], 0, 2, 5); }
+/* лента и огоньки */
+const spiral = u => { const h = .95 - u * .86, a = u * TAU * 4.5 + 1, r = rad(h, a) + .045; return [r * Math.cos(a), .16 + h * (H - .16) - .04 * Math.sin(a * 2), r * Math.sin(a), a]; };
+for (let i = 0; i < 9000; i++) { const u = Math.sqrt(i / 9000), [x, y, z, a] = spiral(u); pt([x, y + (R() - .5) * .03, z], [Math.cos(a), .2, Math.sin(a)], hex('#e0313a'), [x, y, z], u * 2.6, 3, 0); }
+for (let i = 0; i < 80; i++) { const u = Math.sqrt((i + .5) / 80), [x, y, z] = spiral(u); ball([x, y - .05, z], .02, 14, hex(['#ffe08a', '#ffb347', '#fff2c4'][i % 3]), .3 + u * 2.6, 3, 1, i); }
+/* шары */
+const balls = [], BC = ['#e23b3b', '#f29a2e', '#3b7de0', '#e23b3b', '#f0c24b', '#ef8fa6', '#dfe6ea'];
+for (let i = 0; i < 900 && balls.length < 84; i++) { const h = .9 - .86 * Math.sqrt(R()), a = R() * TAU, r = rad(h, a) + .03, s = .066 + .04 * (1 - h) * R();
+  const p = [r * Math.cos(a), .16 + h * (H - .16), r * Math.sin(a)]; if (p[1] < .3 || balls.some(b => Math.hypot(...b.map((v, j) => v - p[j])) < .24)) continue;
+  balls.push(p); ball(p, s, 260, hex(BC[balls.length % 7]), (1 - h) * 2.4 + R() * .3, 4, 0); }
+/* подарки */
+const GIFTS = [['#7a48c8', '#ffc94d', -1.42, .2, .34, .34, .3], ['#1f9a4c', '#ffd873', -.74, 1.16, .38, .36, -.35], ['#d8333a', '#ffe3a0', -.06, 1.42, .3, .22, .1], ['#2263dd', '#ffc94d', .7, 1.12, .38, .32, .4], ['#d8333a', '#ffc94d', 1.34, .32, .42, .4, -.3]]
+  .map(([c, rb, x, z, w, h, yaw], i) => { const A = [x, h / 2, z], cs = Math.cos(yaw), sn = Math.sin(yaw);
+    const put = (p, n, col, kind) => { const f = v => [v[0] * cs + v[2] * sn, v[1], -v[0] * sn + v[2] * cs], q = f(p); pt([q[0] + x, q[1], q[2] + z], f(n), col, A, i * .3, 5, kind, i); };
+    const box = (w, y0, y1, kind, k) => { for (let j = 0; j < k; j++) { const u = R() - .5, v = R(), s = j % 6, d = s & 1 ? .5 : -.5; let p, n;
+      if (s < 2) { p = [d * w, y0 + v * (y1 - y0), u * w]; n = [d * 2, 0, 0]; } else if (s < 4) { p = [u * w, y0 + v * (y1 - y0), d * w]; n = [0, 0, d * 2]; } else { p = [u * w, y1, (v - .5) * w]; n = [0, 1, 0]; }
+      const on = s < 4 ? Math.abs(u) * w < .036 : Math.abs(u) * w < .036 || Math.abs(v - .5) * w < .036; put(p, n, hex(on ? rb : c), kind); } };
+    box(w, 0, h * .76, 0, 2600); box(w * 1.09, h * .76, h, 4, 2000);
+    for (const e of [-1, 1]) for (let j = 0; j < 260; j++) { const a = R() * TAU, b = R() * TAU, q = .055 + .02 * Math.cos(b); put([e * (.06 + Math.cos(a) * q), h + .05 + Math.sin(a) * q * .8, .025 * Math.sin(b)], [0, .4, 1], hex(rb), 4); }
+    return { A, w, h }; });
+/* дорога: снег, тропа, двенадцать фонарей */
+const road = z => Math.sin((z - CAM) * .5) * .95, LAMPS = MONTHS.map((_, i) => { const z = CAM + 13.2 - i * 1.15; return [road(z) + (i & 1 ? .62 : -.62), z]; });
+const near = (x, z) => { let b = 9, k = 0; LAMPS.forEach((l, i) => { const d = Math.hypot(l[0] - x, l[1] - z); if (d < b) { b = d; k = i; } }); return [Math.exp(-b * b * 2.2), k]; };
+for (let i = 0; i < 26000; i++) { const z = 1.5 + R() * 22, trail = i % 5 < 2, x = trail ? road(z) + (R() - .5) * .6 : road(z) + (R() - .5) * 11, [g, k] = near(x, z);
+  pt([x, trail ? 0 : .05 + .05 * Math.sin(x * 2 + z), z], [g, 0, 0], hex(trail ? '#7f97ab' : '#34434f').map(v => v * (.5 + .5 * R())), [0, 0, 0], 0, 0, 2, k); }
+LAMPS.forEach(([x, z], i) => { for (let j = 0; j < 260; j++) pt([x + (R() - .5) * .025, R() * .62, z], [0, 0, 0], hex('#56646c'), [0, 0, 0], 0, 0, 2, i); ball([x, .7, z], .1, 420, hex('#ffcf6b'), 0, 0, 3, i); });
+/* снег и салют */
+for (let i = 0; i < 520; i++) pt([(R() - .5) * 12, R() * 7, -5 + R() * 26], [R(), R(), 0], [.85, .92, 1], [0, 0, 0], 0, 0, 6);
+const FW = ['#ffc94d', '#ff5a5f', '#7cc7ff', '#8be39b', '#ff9ec4', '#fff1c9'].map(hex);
+for (let b = 0; b < 6; b++) for (let i = 0; i < 170; i++) { const y = 1 - 2 * (i + .5) / 170, q = Math.sqrt(1 - y * y), f = i * 2.39996, s = .75 + .4 * R(); pt([q * Math.cos(f) * s, y * s, q * Math.sin(f) * s], [0, 0, 0], FW[b], [0, 0, 0], 0, 0, 7, b); }
+
+/* ───────── WebGL ───────── */
+const cv = $('c'), gl = cv.getContext('webgl', { antialias: false, alpha: false, powerPreference: 'high-performance' });
+const VS = `attribute vec3 aPos,aNrm,aCol,aAnc;attribute vec4 aM;
+uniform float uG[6],uOpen[5];uniform vec4 uB[6];uniform float uT,uWalk,uFade,uYaw,uF,uDpr,uPitch;uniform vec3 uCam;uniform vec2 uRes,uCell,uCtr;
+varying vec3 vC;varying vec3 vK;
+void main(){
+ float k=aM.z;int id=int(aM.w+.5);vec3 p=aPos,n=aNrm,c=aCol;float t=uG[int(aM.y+.5)]-aM.x,row=0.,dead=0.;
+ if(aM.y>.5){ if(t<0.)dead=1.;
+  float s=clamp(t/.55,0.,1.);s=1.-(1.-s)*(1.-s)*(1.-s)*(1.+(aM.y>1.5?2.2*s:0.)); p=mix(aAnc,p,s);
+  if(k>3.5&&k<4.5){float o=uOpen[id];p.y+=o*.34;p.x+=o*.1;p.y+=(p.x-aAnc.x)*o*.45;}
+  float cy=cos(uYaw),sy=sin(uYaw);p.xz=vec2(p.x*cy+p.z*sy,-p.x*sy+p.z*cy);n.xz=vec2(n.x*cy+n.z*sy,-n.x*sy+n.z*cy);
+  float d=max(dot(normalize(n),normalize(vec3(-.5,.55,.75))),0.);
+  if(k>.5&&k<1.5)c*=.55+.6*step(.0,sin(uT*2.4+aM.w*2.1));
+  else if(k>4.5)c*=.95+.2*sin(uT*2.);
+  else{c*=.3+.95*d;c+=aCol*pow(d,12.)*.5;
+   vec3 q=p-vec3(0.,2.67,0.);c+=vec3(1.,.72,.25)*aCol.g*step(0.,uG[2])*min(uG[2],1.)*exp(-dot(q,q)*3.)*.9;}
+  if(aAnc==vec3(0.)&&aM.y<1.5)row=1.;
+ }else if(k<2.5){row=1.;float on=aM.w*.077-.01;c+=vec3(1.,.66,.24)*aNrm.x*.8*smoothstep(on,on+.03,uWalk);c*=1.-uFade;c*=clamp(1.5-(uCam.z-p.z)/15.,0.,1.);}
+ else if(k<3.5){row=1.;float on=aM.w*.077-.01;c*=mix(.34,1.15,smoothstep(on,on+.03,uWalk));if(uFade>.9)dead=1.;}
+ else if(k<6.5){p.y=mod(p.y-uT*(.16+.2*aNrm.x),7.);p.x+=sin(uT*.5+aNrm.y*30.)*.2;c*=.45+.5*aNrm.y;c*=clamp(1.9-(uCam.z-p.z)/14.,0.,1.);}
+ else{vec4 b=uB[id];float e=uT-b.w;if(e<0.||e>2.4)dead=1.;p=b.xyz+aPos*(1.-exp(-2.6*e))*.95-vec3(0.,e*e*.13,0.);c*=1.6*(1.-e/2.4);}
+ vec3 v=p-uCam;float cp=cos(uPitch),sp=sin(uPitch);v.yz=vec2(v.y*cp-v.z*sp,v.y*sp+v.z*cp);
+ float z=-v.z;if(z<.25||max(c.r,max(c.g,c.b))<.05)dead=1.;
+ vec2 s=uCtr+v.xy*uF/z,m;
+ if(k>5.5&&k<6.5){gl_PointSize=(1.2+1.6*aNrm.x)*uDpr*clamp(9./z,.7,2.2);vK=vec3(-1.,0.,0.);}
+ else{m=floor(s/uCell);s=(m+.5)*uCell;gl_PointSize=uCell.y;vK=vec3(row,m);}
+ vC=c;gl_Position=dead>.5?vec4(3.,3.,3.,1.):vec4(s/uRes*2.-1.,z/40.*2.-1.,1.);}`;
+const FS = `precision highp float;varying vec3 vC;varying vec3 vK;uniform sampler2D uA;uniform vec2 uCell,uN,uAs;
+void main(){vec2 q=gl_PointCoord;
+ if(vK.x<-.5){if(length(q-.5)>.5)discard;gl_FragColor=vec4(vC,1.);return;}
+ q.x=(q.x-.5)*uCell.y/uCell.x+.5;if(q.x<0.||q.x>=1.)discard;
+ float L=vK.x>.5?uN.y:uN.x;float i=mod(vK.y+vK.z*2.,L);
+ float g=texture2D(uA,vec2((i+q.x)*uCell.x/uAs.x,(vK.x+q.y)*uCell.y/uAs.y)).r;
+ gl_FragColor=vec4(vC*(.13+1.15*g),1.);}`;
+let P, U = {}, W = 1, HH = 1, dpr = 1, cell = [6, 8], wide = false, tex;
+if (gl) {
+  P = gl.createProgram();
+  for (const [t, s] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]]) { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(o)); gl.attachShader(P, o); }
+  gl.linkProgram(P); gl.useProgram(P);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(V), gl.STATIC_DRAW);
+  [['aPos', 3, 0], ['aNrm', 3, 3], ['aCol', 3, 6], ['aAnc', 3, 9], ['aM', 4, 12]].forEach(([n, k, o]) => { const l = gl.getAttribLocation(P, n); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, k, gl.FLOAT, false, 64, o * 4); });
+  for (const n of ['uG', 'uOpen', 'uB', 'uT', 'uWalk', 'uFade', 'uYaw', 'uF', 'uDpr', 'uPitch', 'uCam', 'uRes', 'uCell', 'uCtr', 'uA', 'uN', 'uAs']) U[n] = gl.getUniformLocation(P, n);
+  gl.enable(gl.DEPTH_TEST); gl.clearColor(.012, .024, .02, 1);
+  tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
+  for (const [a, b] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, a, b);
+}
+const COUNT = V.length / 16;
+/* алфавит: строка 0 — буквы имени, строка 1 — цифры года */
+const letters = () => {
+  if (!gl) return;
+  const a = [...((name || 'С новым годом').toUpperCase().replace(/\s+/g, '') + '*')], b = [...(YEAR + '*')], [w, h] = cell, c = document.createElement('canvas');
+  c.width = Math.max(a.length, b.length) * w; c.height = 2 * h; const x = c.getContext('2d');
+  x.fillStyle = '#000'; x.fillRect(0, 0, c.width, c.height); x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `700 ${Math.round(h * .98)}px ui-monospace,Menlo,Consolas,"DejaVu Sans Mono",monospace`;
+  [a, b].forEach((s, r) => s.forEach((ch, i) => { x.save(); x.beginPath(); x.rect(i * w, r * h, w, h); x.clip(); x.fillText(ch, (i + .5) * w, (r + .54) * h, w); x.restore(); }));
+  gl.bindTexture(gl.TEXTURE_2D, tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
+  gl.uniform2f(U.uN, a.length, b.length); gl.uniform2f(U.uAs, c.width, c.height);
+};
+const size = () => {
+  dpr = Math.min(devicePixelRatio || 1, 2.5); W = innerWidth; HH = innerHeight; wide = W >= 820 && W / HH >= 1.1;
+  cv.width = Math.round(W * dpr); cv.height = Math.round(HH * dpr);
+  const h = Math.max(5.2, Math.min(9, Math.min(W * 1.25, HH) / 104)); cell = [Math.round(h * .72 * dpr), Math.round(h * dpr)];
+  if (gl) gl.viewport(0, 0, cv.width, cv.height); letters();
+};
+
+/* ───────── Состояние и кадр ───────── */
+const S = { step: 0, mood: '', open: [] };
+let T0 = performance.now(), T = 0, walk = 0, cam = 0, lift = 1, walking = false, yaw = 0, spin = 0, drag = null, view = null;
+const G = [1e3, -1, -1, -1, -1, -1], begin = [0, 0, 0, 0, 0, 0], O = [0, 0, 0, 0, 0], B = Array.from({ length: 6 }, () => [0, 0, 0, -9]); let bi = 0;
+const start = (g, delay = 0, instant) => begin[g] = instant ? T - 99 : T + delay;
+const boom = (x, y, z) => { B[bi] = [x, y, z, T]; bi = (bi + 1) % 6; };
+const look = () => {
+  const e = ease(Math.min(1, Math.max(0, (cam - .8) / .2))), z = CAM + 15 * (1 - cam) + 2.6 * lift, top = $('say').getBoundingClientRect().bottom + 6, bot = $('act').getBoundingClientRect().top - 6;
+  const x0 = wide ? W * .45 : 0, y0 = wide ? 24 : Math.min(Math.max(top, HH * .24), HH * .42), y1 = wide ? HH - 24 : Math.max(Math.min(bot, HH * .86), HH * .66);
+  const want = { f: Math.min((W - x0) / 3.8, (y1 - y0) / 3.55) * CAM, x: (x0 + W) / 2, y: (y0 + y1) / 2 };
+  if (!view) view = want; else for (const k in want) view[k] += (want[k] - view[k]) * .06;
+  const f = mix(Math.min(HH, W * 1.75) * .9, view.f, e);
+  return { cam: [mix(road(z) * .55 * (1 - lift), 0, e), mix(1.05 + 1.15 * lift, 1.28 + CAM * .23, e), z], fade: e, pitch: mix(.02 + .1 * lift, .228, e), f, x: mix(W / 2, view.x, e), y: mix(HH * .52, view.y, e) };
+};
+let L;
+const project = p => { const c = Math.cos(yaw), s = Math.sin(yaw), x = p[0] * c + p[2] * s, z0 = -p[0] * s + p[2] * c, v = [x - L.cam[0], p[1] - L.cam[1], z0 - L.cam[2]], a = Math.cos(L.pitch), b = Math.sin(L.pitch), y = v[1] * a - v[2] * b, z = -(v[1] * b + v[2] * a); return [L.x + v[0] * L.f / z, L.y - y * L.f / z, L.f / z, z0]; };
+const btns = GIFTS.map((g, i) => { const b = document.createElement('button'); b.className = 'gift'; b.type = 'button'; b.hidden = true; b.setAttribute('aria-label', 'Открыть подарок ' + (i + 1)); b.onclick = () => openGift(i); $('gifts').append(b); return b; });
+let last = 0;
+const frame = ms => {
+  requestAnimationFrame(frame);
+  const dt = Math.min(.05, (ms - last) / 1000); last = ms; T = (ms - T0) / 1000;
+  if (walking) { walk = Math.min(1, walk + dt / (13 * 3)); walkText(); if (walk >= .925) { walking = false; go(2); } }
+  const glide = 1 - Math.exp(-dt * (still ? 30 : S.step > 3 ? 1.7 : 1.3)), c1 = S.step === 1 ? walk * .86 : S.step > 3 ? 1 : 0, l1 = S.step === 1 || S.step > 3 ? 0 : 1;
+  if (walking) cam = Math.max(c1, cam + (c1 - cam) * glide); else cam += (c1 - cam) * glide; lift += (l1 - lift) * glide;
+  if (!drag) { yaw += spin * dt; spin *= Math.exp(-dt * 2.5); const rest = still ? 0 : Math.sin(T * .35) * .28; if (Math.abs(spin) < .3) yaw += (rest + Math.round((yaw - rest) / TAU) * TAU - yaw) * dt * .7; }
+  for (let g = 1; g < 6; g++) G[g] = begin[g] ? Math.max(-1, T - begin[g]) : -1;
+  O.forEach((v, i) => O[i] += ((S.open.includes(i) ? 1 : 0) - v) * Math.min(1, dt * 6));
+  L = look();
+  GIFTS.forEach((g, i) => { const [x, y, s, z] = project(g.A), b = btns[i], w = Math.max(44, g.w * 1.5 * s), h = Math.max(44, g.h * 1.6 * s); b.hidden = S.step !== 6 || z < -.2 || S.open.includes(i); b.style.cssText = `width:${w}px;height:${h}px;transform:translate(${x - w / 2}px,${y - h / 2 - 4}px)`; });
+  if (!gl) return;
+  gl.uniform1fv(U.uG, G); gl.uniform1fv(U.uOpen, O); gl.uniform4fv(U.uB, B.flat()); gl.uniform1f(U.uT, T); gl.uniform1f(U.uWalk, walk); gl.uniform1f(U.uFade, L.fade); gl.uniform1f(U.uYaw, yaw); gl.uniform1f(U.uPitch, L.pitch);
+  gl.uniform1f(U.uF, L.f * dpr); gl.uniform1f(U.uDpr, dpr); gl.uniform3fv(U.uCam, L.cam); gl.uniform2f(U.uRes, cv.width, cv.height); gl.uniform2f(U.uCell, ...cell); gl.uniform2f(U.uCtr, L.x * dpr, (HH - L.y) * dpr);
+  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.drawArrays(gl.POINTS, 0, COUNT);
+};
+
+/* ───────── Сценарий ───────── */
+let turn = 0, timers = [];
+const later = (f, s) => timers.push(setTimeout(f, s * (still ? 300 : 1000)));
+const btn = (text, fn, cls = '') => { const b = document.createElement('button'); b.type = 'button'; b.textContent = text; b.className = cls; b.onclick = fn; return b; };
+const say = (h, p, items = [], quick) => {
+  const me = ++turn, a = $('say'), b = $('act');
+  const put = () => { if (me !== turn) return; a.children[0].textContent = h; a.children[1].textContent = p; b.replaceChildren(...items); a.className = b.className = ''; };
+  if (quick) return put(); a.className = b.className = 'off'; setTimeout(put, 330);
+};
+let part = -1, mon = -1;
+const walkText = () => { const m = Math.min(11, Math.floor(walk / .077)), q = Math.min(3, m / 3 | 0); if (m !== mon) { mon = m; chime(m); $('say').children[0].textContent = MONTHS[m]; } if (q !== part) { part = q; $('say').children[1].textContent = WALK[q]; } };
+const hi = s => name ? name + ', ' + s : s[0].toUpperCase() + s.slice(1);
+const maker = () => btn(personal ? 'Сделать такую же открытку' : 'Сделать открытки с именами', openMaker, 'link');
+const go = (n, quick) => {
+  S.step = n; timers.forEach(clearTimeout); timers = []; if (n < 1) walk = 0; if (n > 1) walk = 1; walking = n === 1;
+  for (let g = 1; g < 6; g++) { const due = g === 1 ? 4 : g === 2 ? 5 : 6; if (n < due) begin[g] = 0; else if (n > due || quick) start(g, 0, true); }
+  if (n === 0) {
+    S.open = []; S.mood = ''; let inp; const items = [];
+    if (!personal) { inp = document.createElement('input'); inp.id = 'me'; inp.maxLength = 40; inp.placeholder = 'Как тебя зовут?'; inp.setAttribute('aria-label', 'Как тебя зовут?'); inp.autocomplete = 'given-name'; inp.value = name; inp.oninput = () => { name = clean(inp.value); letters(); }; inp.onkeydown = e => { if (e.key === 'Enter') items[1].click(); }; items.push(inp); }
+    items.push(btn('Пройти этот год', () => { music(true); go(1); }, 'main')); if (!personal) items.push(maker());
+    say(personal ? hi('это для тебя') : 'Это для тебя', 'Год заканчивается. Давай на минуту обернёмся: позади большой путь.', items, quick);
+  }
+  if (n === 1) { part = mon = -1; say(MONTHS[0], WALK[0], [btn('Пропустить', () => go(2))], true); }
+  if (n === 2) say('Двенадцать месяцев позади', (name ? name + ', каким' : 'Каким') + ' был для тебя этот год?', Object.keys(MOODS).map(k => btn(MOODS[k][0], () => { S.mood = k; go(3); })), quick);
+  if (n === 3) { const m = MOODS[S.mood] || MOODS.mixed; say(m[1], m[2], [btn('Вырастить ёлку', () => go(4), 'main')], quick); }
+  if (n > 3 && quick) { cam = 1; lift = 0; }
+  if (n === 4) { if (!quick) start(1, 1.3);
+    const next = q => say('Загадай желание', 'И зажги звезду, чтобы оно нашло дорогу.', [btn('Зажечь звезду', () => go(5), 'main')], q);
+    if (quick) next(true); else { say('Она растёт для тебя', name ? 'Присмотрись: ёлка сложена из букв твоего имени.' : 'Присмотрись: ёлка сложена из букв.'); later(() => next(), 6.2); } }
+  if (n === 5) { if (!quick) { start(2, .1); boom(0, H + .15, .3); chime(11); } say('Желание принято', 'Осталось нарядить ёлку.', [btn('Нарядить ёлку', () => go(6), 'main')], quick); }
+  if (n === 6) {
+    const fin = q => S.open.length === 5 ? last5(q) : say(name ? `С\u00a0Новым\u00a0годом, ${name}!` : 'С Новым годом!', S.open.length ? 'Под ёлкой ещё остались подарки. Открой их.' : 'Под ёлкой пять подарков с пожеланиями. Нажми на любой.', [], q);
+    if (quick) fin(true); else { start(3, .3); start(4, 2); start(5, 3.6); say(`Встречаем ${YEAR}`, 'Гирлянда, шары, подарки. Всё как в детстве.'); later(() => { fin(); show(); }, 6); }
+  }
+  save();
+};
+const show = () => [[-1.1, 2.7, -.6], [1.15, 2.9, -.6], [-.5, 3.1, -1], [.7, 2.4, .2]].forEach((p, i) => later(() => boom(...p), .2 + i * .35));
+const openGift = i => {
+  if (S.open.includes(i)) return; const w = WISHES[S.open.length]; S.open.push(i); const g = GIFTS[i].A, c = Math.cos(yaw), s = Math.sin(yaw); boom(g[0] * c + g[2] * s, .75, -g[0] * s + g[2] * c + .3); chime(S.open.length * 2);
+  const left = 5 - S.open.length; say(w[0], w[1], left ? [] : [btn('Дальше', () => { last5(); show(); }, 'main')]); save();
+};
+const last5 = q => say(name ? `Желаю хорошего нового года, ${name}!` : 'Желаю хорошего нового года!', `Пусть всё сбудется.${from ? ` С теплом, ${from}.` : ''}\n${SIGN}`, [btn('Посмотреть ещё раз', () => { yaw = 0; go(0); }), btn('Салют', show, 'main'), maker()], q);
+
+/* ───────── Мышь и палец ───────── */
+cv.onpointerdown = e => { cv.setPointerCapture(e.pointerId); drag = { x: e.clientX, x0: e.clientX, y0: e.clientY, t: e.timeStamp }; spin = 0; };
+cv.onpointermove = e => { if (!drag) return; const d = (e.clientX - drag.x) * .009, dt = Math.max(1, e.timeStamp - drag.t) / 1000; yaw += d; spin = Math.max(-7, Math.min(7, d / dt)); drag.x = e.clientX; drag.t = e.timeStamp; };
+cv.onpointerup = cv.onpointercancel = e => { if (drag && e.type === 'pointerup' && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 8 && S.step > 3 && L) { const s = L.f / CAM; boom((e.clientX - L.x) / s, 1.28 + (L.y - e.clientY) / s, .8); } drag = null; };
+
+/* ───────── Музыка: «В лесу родилась ёлочка», музыкальная шкатулка ───────── */
+let ac, out, playing = false, nextAt = 0, pos = 0, tick;
+const TUNE = [[67,1],[76,1],[76,1],[74,1],[76,1],[72,1],[67,1],[67,1],[67,1],[76,1],[76,1],[77,1],[74,1],[79,3],[79,1],[69,1],[69,1],[77,1],[77,1],[76,1],[74,1],[72,1],[67,1],[76,1],[76,1],[74,1],[76,1],[72,3]];
+const BASS = { 1: 48, 3: 55, 5: 48, 7: 55, 9: 48, 11: 53, 13: 55, 14: 55, 15: 53, 17: 53, 19: 48, 21: 48, 23: 48, 25: 55, 27: 48 };
+const ping = (m, at, v, d) => { for (const [k, g] of [[1, 1], [3, .22]]) { const o = ac.createOscillator(), a = ac.createGain(); o.frequency.value = 440 * 2 ** ((m - 69) / 12) * k; a.gain.setValueAtTime(0, at); a.gain.linearRampToValueAtTime(v * g, at + .006); a.gain.exponentialRampToValueAtTime(.0001, at + d / k); o.connect(a).connect(out); o.start(at); o.stop(at + d); } };
+const chime = i => { if (playing) ping([72, 74, 76, 79, 81, 84][i % 6] + 12, ac.currentTime, .06, 1.6); };
+const pump = () => { while (nextAt < ac.currentTime + .4) { const [m, d] = TUNE[pos]; ping(m + 12, nextAt, .13, 1.5); if (BASS[pos]) ping(BASS[pos] + 12, nextAt, .07, 1.8); nextAt += d * .46; pos++; if (pos === TUNE.length) { pos = 0; nextAt += .46; } } };
+const music = on => { try {
+  if (on && !ac) { ac = new (self.AudioContext || self.webkitAudioContext)(); out = ac.createGain(); out.gain.value = .8; const dl = ac.createDelay(), fb = ac.createGain(); dl.delayTime.value = .27; fb.gain.value = .28; out.connect(ac.destination); out.connect(dl); dl.connect(fb); fb.connect(dl); fb.connect(ac.destination); }
+  if (on === playing) return; playing = on; clearInterval(tick);
+  if (on) { ac.resume(); nextAt = ac.currentTime + .15; pump(); tick = setInterval(pump, 120); } else ac.suspend();
+} catch { playing = false; } $('mus').textContent = playing ? 'Музыка вкл.' : 'Музыка выкл.'; $('mus').setAttribute('aria-pressed', playing); };
+$('mus').onclick = () => music(!playing);
+document.addEventListener('visibilitychange', () => { if (!ac || !playing) return; if (document.hidden) { clearInterval(tick); ac.suspend(); } else { ac.resume(); nextAt = Math.max(nextAt, ac.currentTime + .1); tick = setInterval(pump, 120); } });
+
+/* ───────── Ссылки с именами ───────── */
+const copy = async (text, b, field) => { const was = b.dataset.t ||= b.textContent; try { await navigator.clipboard.writeText(text); b.textContent = 'Скопировано'; } catch { field?.focus(); field?.select(); b.textContent = field ? 'Выделено' : 'Не вышло'; } setTimeout(() => b.textContent = was, 1600); };
+const people = () => $('names').value.split('\n').map(clean).filter(Boolean);
+const draw = () => {
+  const f = clean($('from').value), list = people();
+  $('links').replaceChildren(...list.map(n => { const li = document.createElement('li'), d = document.createElement('div'), b = document.createElement('b'), i = document.createElement('input'); b.textContent = n; i.readOnly = true; i.value = linkFor(n, f); i.setAttribute('aria-label', 'Ссылка для: ' + n); d.append(b, i); const c = btn('Скопировать', () => copy(i.value, c, i)); li.append(d, c); return li; }));
+  $('all').hidden = list.length < 2; save();
+};
+const openMaker = () => { $('dlg').showModal(); draw(); };
+$('names').oninput = $('from').oninput = draw; $('close').onclick = () => $('dlg').close();
+$('all').onclick = () => { const f = clean($('from').value); copy(people().map(n => n + ': ' + linkFor(n, f)).join('\n'), $('all')); };
+
+/* ───────── Запуск ───────── */
+const hot = self.claude?.hot;
+const save = () => hot?.snapshot?.(() => ({ step: S.step, mood: S.mood, open: S.open, name, names: $('names').value, from: $('from').value, dlg: $('dlg').open }));
+const boot = d => {
+  size(); addEventListener('resize', size);
+  if (d.name && !personal) name = d.name; S.mood = d.mood || ''; $('names').value = d.names || ''; $('from').value = d.from || '';
+  const n = d.step > 1 ? d.step : 0; go(n, true); if (n) S.open = d.open || []; if (n === 6) go(6, true); if (d.dlg) openMaker(); letters(); requestAnimationFrame(frame);
+};
+addEventListener('hashchange', () => { [name, from] = readLink(); personal = !!name; yaw = 0; letters(); go(0); });
+if (hot?.ready) hot.ready(d => boot(d || {})); else boot(hot?.data || {});
+}
+</script>
+</body>
+</html>
